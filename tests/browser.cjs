@@ -1,0 +1,72 @@
+// Run from the project directory with Playwright available on NODE_PATH.
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+(async()=>{
+ fs.mkdirSync('tmp',{recursive:true});
+ const browser=await chromium.launch({channel:'msedge',headless:true,args:['--enable-unsafe-swiftshader']});
+ try{
+  const p=await browser.newPage({viewport:{width:1366,height:768},acceptDownloads:true});
+  p.setDefaultTimeout(7500);
+  const errors=[];
+  p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+  const ready=async()=>p.waitForFunction(()=>config&&document.getElementById('progress').hidden);
+  const click=async selector=>p.click(selector);
+  const mode=async page=>{await click('[data-page='+page+']');await ready()};
+  const change=async(k,value)=>{await p.fill('#'+k,''+value);await p.press('#'+k,'Enter');await ready()};
+  const get=async id=>p.locator('#'+id).innerText();
+  const download=async(id,file)=>{
+   const [d]=await Promise.all([p.waitForEvent('download'),click('#'+id)]);
+   await d.saveAs('tmp/'+file);return fs.readFileSync('tmp/'+file);
+  };
+  await p.goto(require('url').pathToFileURL(path.resolve('AeroLab.html')).href);
+  await ready();
+  assert.ok(await p.evaluate(()=>!!scene&&viewData.down>25&&currentFlow.paths.length>10));
+  await click('#print');const stl=await download('exportPrint','wing.stl');
+  assert.equal(stl.readUInt32LE(80),636);assert.equal(stl.length,31884);
+  await click('#pause');assert.match(await get('status'),/Пауза/);await click('#pause');
+  await click('#layers');await click('[data-switch=arrows]');await click('#layers');
+  for(const key of ['speed','pressure','flow'])await click('[data-map='+key+']');
+  for(const key of ['side','top','front','iso'])await click('[data-view='+key+']');
+  await click('#full');await click('#plus');await click('#minus');await click('#home');await p.keyboard.press('Escape');
+  await change('speed',0);assert.ok(await p.evaluate(()=>viewData.drag===0&&viewData.down===0&&viewData.eff===null&&currentFlow.paths.length===0));
+  await change('speed',15.25);
+  await p.evaluate(()=>{const a=document.getElementById('angle');a.value=22;a.dispatchEvent(new Event('change'));document.getElementById('run').click()});
+  assert.equal(await p.inputValue('#angle'),'8');
+  await change('angle',45);assert.match(await get('limits'),/срыв/);
+  await p.selectOption('#profile','plate');await ready();
+  await click('#reset');await ready();
+  await p.selectOption('#axis','speed');await ready();
+  assert.equal(await p.evaluate(()=>config.rows.length),31);
+  const png=await download('png','chart.png');assert.equal(png.readUInt32BE(16),2480);
+  const csv=(await download('csv','sim.csv')).toString();assert.ok(csv.includes('Хесс')&&csv.includes('NACA 2412')&&csv.split('\n').length===32);
+  console.log('OK: 3D, слои, пауза, ввод, штиль, отмена, PNG и CSV');
+  await mode('study');
+  assert.equal(await p.locator('tbody tr').count(),16);
+  await p.fill('#step','0');await click('#seriesRun');assert.match(await get('toast'),/шаг/);
+  await p.fill('#step','2.5');await click('#seriesRun');await ready();assert.equal(await p.locator('tbody tr').count(),13);
+  await mode('compare');assert.equal(await p.locator('tbody tr').count(),80);
+  await p.uncheck('input[value=plate]');await click('#seriesRun');await ready();assert.equal(await p.locator('tbody tr').count(),64);
+  await p.selectOption('#metric','eff');
+  console.log('OK: серия, шаг, выбор профилей');
+  await mode('exp');
+  const add=async(a,b)=>{await p.fill('#reading0',String(a));await p.fill('#reading1',String(b));await click('#addReading button.primary')};
+  // Synthetic UI inputs only. Never used for aerodynamic validation.
+  await add(1,0);await add(3,2);
+  assert.match(await get('table'),/2 ± 1/);
+  await change('angle',6);await add(2,1);
+  assert.equal(await p.locator('tbody tr').count(),4);
+  await change('speed',19);assert.equal(await p.locator('tbody tr').count(),0);
+  await p.selectOption('#jump','0');assert.equal(await p.locator('tbody tr').count(),4);
+  await p.screenshot({path:'tmp/exp.png'});
+  const data=await download('save','project.json');assert.equal(JSON.parse(data).points.length,2);
+  const exp=(await download('csv','exp.csv')).toString();assert.ok(exp.includes('1 | 3'));
+  await p.locator('[data-remove]').first().click();await click('#undo');
+  await mode('sim');await p.setInputFiles('#file','tmp/project.json');
+  await p.waitForSelector('#jump');assert.match(await get('table'),/2 ± 1/);
+  await p.reload();await ready();assert.match(await get('table'),/2 ± 1/);
+  await mode('study');assert.equal(await p.locator('tbody tr').count(),13);
+  await mode('sim');await click('#help');await click('#close');
+  assert.deepEqual(errors,[]);
+  console.log('OK: повторы, ошибки, фильтр, отмена удаления, загрузка, автосохранение, справка');
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

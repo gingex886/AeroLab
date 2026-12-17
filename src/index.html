@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AeroLab — аэродинамическая труба</title><style>/*STYLE*/</style></head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 49 34" width="44"><path fill="currentColor" d="M0 30 18 4h27l-5 7H22L9 30zm14 0 11-16h12L26 30zm17 0 7-10 5 10z"/></svg><strong>AERO<span>LAB</span></strong></div>
+ <nav id="modes">
+ <button data-page="sim" class="selected"><i data-i="box"></i>Симуляция</button>
+ <button data-page="study"><i data-i="chart"></i>Исследование</button>
+ <button data-page="compare"><i data-i="layers"></i>Сравнение</button>
+ <button data-page="exp"><i data-i="flask"></i>Эксперимент</button>
+ </nav>
+ <div class="actions"><button id="open" title="Открыть исследование" aria-label="Открыть исследование"><i data-i="folder"></i></button><input id="file" type="file" hidden accept=".json">
+ <button id="save" title="Сохранить проект JSON"><i data-i="save"></i><span>Сохранить</span></button>
+ <button id="help" title="Справка" aria-label="Справка"><i data-i="help"></i></button></div>
+</header>
+<main>
+ <aside>
+  <div class="heading"><i data-i="controls"></i>Параметры<button id="reset" title="Сбросить параметры" aria-label="Сбросить параметры"><i data-i="reset"></i></button></div>
+  <div class="scroll">
+   <h3 class="row" style="font-size:11px;font-weight:650">Профиль антикрыла<button id="print" title="Геометрия для печати"><i data-i="download"></i>STL</button></h3>
+   <div id="profileBox"><svg id="mini" viewBox="-0.02 -0.14 1.04 0.28"></svg><b id="profileName"></b><i data-i="chev"></i><select id="profile" aria-label="Профиль антикрыла"></select></div>
+   <p id="description"></p>
+   <div id="controls"></div>
+  </div>
+  <div class="runbox"><button class="primary" id="run"></button><progress hidden id="progress" max="100"></progress></div>
+ </aside>
+ <section id="workspace">
+  <article id="scene">
+   <canvas id="viewport" aria-label="3D-модель. Тяните для вращения, крутите колесо для масштаба"></canvas>
+   <div class="tag" id="downLabel" hidden>F↓</div><div class="tag" id="dragLabel" hidden>Fᴅ</div>
+   <div class="sceneTop"><div id="status"></div><div class="seg" id="views"><button data-view="iso" class="active"><i data-i="box"></i>3D</button><button data-view="side">Сбоку</button><button data-view="top">Сверху</button><button data-view="front">Спереди</button></div></div>
+   <div id="tools"><button id="full" title="Развернуть сцену"><i data-i="expand"></i></button><button id="plus" title="Приблизить">+</button><button id="minus" title="Отдалить">−</button><button id="home" title="Исходный вид"><i data-i="home"></i></button></div>
+   <div id="scale" hidden></div>
+   <div class="sceneBottom">
+    <button id="pause" title="Пауза"></button>
+    <div class="seg" id="maps"><button data-map="flow" class="active"><i data-i="wind"></i>Поток</button><button data-map="speed">Скорость</button><button data-map="pressure">Давление</button></div>
+    <button id="layers" title="Слои визуализации"><i data-i="layers"></i>Слои<i data-i="up"></i></button>
+   </div>
+   <div id="switches" hidden></div>
+   <div id="sceneNote">Поле 2D · анимация ×1/70 · стрелки сил условные</div>
+  </article>
+  <article id="results"><div class="heading"><i data-i="pulse"></i>Результаты</div>
+   <div id="metrics"></div>
+   <button id="limits"></button>
+  </article>
+  <article id="lab" hidden></article>
+  <article id="plot">
+   <div id="plotHead"><div class="heading"><i data-i="chart"></i><span id="plotName">График сил</span></div>
+    <div class="pick"><select id="metric" aria-label="Величина по вертикали"></select></div>
+    <div class="pick" id="axisBox"><select id="axis" aria-label="Величина по горизонтали"><option value="angle">Угол атаки</option><option value="speed">Скорость</option></select></div>
+    <div class="exports"><button id="csv"><i data-i="download"></i>CSV</button><button id="png"><i data-i="image"></i>PNG</button></div>
+   </div>
+   <div id="graph"><canvas id="chart"></canvas><div id="tooltip" hidden></div></div>
+  </article>
+ </section>
+</main>
+<footer><span><b></b>Квази-3D</span><span id="method">Панельный метод · 160 панелей</span><span>Несущая линия Прандтля</span><span>Срыв потока не рассчитывается</span><span id="saved"></span></footer>
+<dialog id="printing"><div class="heading">Модель для 3D-печати<button id="closePrint" style="margin-left:auto;font-size:23px">×</button></div><div class="prose" style="padding-top:16px"><p id="dimensions"></p><p>Крыло без креплений. Хорда вдоль X, размах вдоль Z. Угол устанавливается на стенде. Файл STL записан в миллиметрах для слайсера.</p><div id="platePrint"><p>Для пластины задайте толщину заготовки. В аэродинамическом расчёте её толщина остаётся нулевой.</p><label>Толщина, м <input type="number" step="any" id="thick" value="0.002"></label></div><p id="printError" class="warntext"></p><button id="exportPrint" class="primary">Скачать STL</button></div></dialog>
+<dialog id="manual"><div class="heading"><i data-i="help"></i>Справка и методика<button id="close" aria-label="Закрыть">×</button></div><div class="prose">/*HELP*/</div></dialog>
+<div id="toast" hidden role="status"></div>
+<!--scripts-->
+</body></html>
