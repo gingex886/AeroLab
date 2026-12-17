@@ -101,6 +101,7 @@ function calculate(p,n=160,m=16){
  if(ar<4)notes.push('Малое удлинение. Поправка на размах ненадёжна');
  if(re>5e5)notes.push('Возможен переход к турбулентному трению');
  if(v&&re<5e4)notes.push('Низкое Re. Велика роль вязкости и отрыва');
+ else if(id==='0012'&&re>=5e4&&re<=1e5)notes.push('NACA 0012 при низком Re. Возможна нелинейность даже при малых углах');
  if(id==='plate'&&angle>0)notes.push('Острая кромка. Возможен ранний отрыв');
  return {...p,q,re,area,ar,c2,cl,cdi,cdf,cd,...loads(q,area,cl,cd),note:notes.join('. ')};
 }

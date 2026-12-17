@@ -1,4 +1,9 @@
 'use strict';
+// Normalized legend coordinate. Speed spans [0,2V], pressure [-q,+q].
+function mapFraction(mode,r){
+ const cp=1-r*r;
+ return Math.min(1,Math.max(0,mode==='speed'?r/2:(cp+1)/2));
+}
 // x and y in chord units, origin at midchord. Pure section flow at geometric incidence.
 function makeFlow(p){
  const s=section(p.id,p.angle), {U,V,poly}=s;

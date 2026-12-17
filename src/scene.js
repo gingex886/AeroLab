@@ -59,7 +59,7 @@ function tunnel(canvas){
  }
  const palette=['#2735ae','#0689ea','#19d9d3','#e6e858','#ff4c29'].map(c=>new T.Color(c));
  function color(r){
-  const x=Math.min(3.99999,Math.max(0,mode==='speed'?2*r:3-r*r)),i=Math.floor(x);
+  const x=4*mapFraction(mode,r),i=Math.min(3,Math.floor(x));
   return palette[i].clone().lerp(palette[i+1],x-i);
  }
  function wing(){
@@ -119,8 +119,8 @@ function tunnel(canvas){
      const x=path[k],y=path[k+1],r=path[k+2];
      pos.push(x,y,z,path[k+4],path[k+5],z);
      const c=mode==='flow'?new T.Color(bright?0x61d6ff:0x2599eb):color(r);
-     c.multiplyScalar(Math.max(.02,(1-Math.pow(Math.abs(x)/6,2))*(bright?.85:.52)));
-     colors.push(...c.toArray(),...c.toArray());
+     if(mode==='flow')c.multiplyScalar(Math.max(.02,(1-Math.pow(Math.abs(x)/6,2))*(bright?.85:.52)));
+     colors.push(...c.toArray(),...(mode==='flow'?c:color(path[k+6])).toArray());
      if(x>=next&&(bright?i%2===0:i%4===0)){
       next=x+1.4;
       const dx=path[k+4]-x,dy=path[k+5]-y,f=.105/Math.hypot(dx,dy);
@@ -146,7 +146,7 @@ function tunnel(canvas){
    });
    const map=new T.DataTexture(data,w,h);
    map.magFilter=T.LinearFilter;map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true;
-   cut=new T.Mesh(new T.PlaneGeometry(4,2),new T.MeshBasicMaterial({map,side:T.DoubleSide,transparent:true,opacity:.81,depthWrite:false}));
+   cut=new T.Mesh(new T.PlaneGeometry(4,2),new T.MeshBasicMaterial({map,side:T.DoubleSide,transparent:true,opacity:1,depthWrite:false}));
    cut.renderOrder=-2;air.add(cut);
   }
   move();

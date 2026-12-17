@@ -19,7 +19,14 @@ function sweep(p,{key,start,end,step},ids=[p.id]){
  if(!f||![start,end,step].every(Number.isFinite)||start<f[2]||end>f[3]||start>end||step<=0)throw Error('Проверьте диапазон и положительный шаг');
  const n=1+Math.floor((end-start)/step+1e-9);
  if(n*ids.length>2500)throw Error('Увеличьте шаг. Допускается до 2500 расчётов за серию');
- const values=seq(n,i=>+(start+i*step).toPrecision(13));
+ // Preserve exact user endpoints for matching experiment conditions.
+ const values=seq(n,i=>{
+  if(i===0)return start;
+  const v=start+i*step;
+  if(Math.abs(v-end)<=4*Number.EPSILON*Math.max(Math.abs(v),Math.abs(end)))return end;
+  const rounded=+v.toPrecision(15);
+  return Math.abs(v-rounded)<=Number.EPSILON*Math.abs(v)?rounded:v;
+ });
  if(new Set(values).size<n)throw Error('Слишком малый шаг');
  return ids.flatMap(id=>values.map(v=>check({...p,id,[key]:Math.min(v,end)})));
 }

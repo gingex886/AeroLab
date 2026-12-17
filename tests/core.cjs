@@ -56,6 +56,28 @@ function test(){
   assert.throws(()=>sweep(defaults,{key:'angle',start:0,end:45,step:.0001}));
  }
  if(typeof makeFlow==='function'){
+  for(const [r,f] of [[0,1],[Math.sqrt(.5),.75],[1,.5],[Math.sqrt(1.5),.25],[Math.sqrt(2),0],[2,0]]){
+   close(mapFraction('pressure',r),f);
+   close(mapFraction('speed',r),r/2);
+  }
+  assert.equal(sweep(defaults,{key:'span',start:.1,end:.5,step:.1})[2].span,.3);
+  assert.match(calculate({...defaults,id:'0012',speed:7}).note,/нелинейность/);
+  const exact=0.123456789012345;
+  assert.equal(sweep(defaults,{key:'span',start:exact,end:exact,step:.01})[0].span,exact);
+  // One harmonic at midspan has a closed form. Induced drag cannot beat elliptic loading.
+  const ar=5,a0=2*pi,single=lifting(ar,a0,1);
+  close(single.factor,pi*ar/(4*ar+a0));
+  close(single.induced,single.factor**2/(pi*ar));
+  for(const ar of [1,4,5,10,20,50]){
+   const wing=lifting(ar,a0);
+   assert.ok(wing.induced>=wing.factor**2/(pi*ar));
+  }
+  const plate=calculate({...defaults,id:'plate',angle:0});
+  close(plate.cdf,2*1.328/Math.sqrt(plate.re));
+  close(plate.cdi,0);
+  const fast=calculate({...defaults,id:'plate',angle:0,speed:30});
+  close(fast.drag/plate.drag,1.5**1.5);
+  close(stats([1,3],4).relative,50);
   const flow=makeFlow(p);
   assert.ok(flow.paths.length>8);
   for(const path of flow.paths)for(const v of path)assert.ok(Number.isFinite(v));
